@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PC IoT Gateway — Smart Plant Care (T10)</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
+    .wrap { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08); }
+    h1 { margin: 0 0 6px; font-size: 22px; color: #15803d; }
+    .sub { font-size: 14px; color: #475569; margin-bottom: 18px; }
+    .badges { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #e2e8f0; }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; }
+    .lbl { font-size: 12px; color: #64748b; }
+    .val { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    button { padding: 12px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; background: #e2e8f0; color: #0f172a; }
+    button.on { background: #16a34a; color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>PC IoT Gateway Local (T08 / T09 / T10 / T15)</h1>
+    <div class="sub">Thiết bị: <strong id="device">--</strong> · Cập nhật lúc: <strong id="seen">--</strong></div>
+
+    <div class="badges">
+      <span class="badge" id="coreiot_badge">CoreIOT: --</span>
+      <span class="badge warn" id="ai_badge">AI Status: --</span>
+    </div>
+
+    <div class="grid">
+      <div class="card"><div class="lbl">Nhiệt độ</div><div class="val" id="temp">-- °C</div></div>
+      <div class="card"><div class="lbl">Độ ẩm không khí</div><div class="val" id="humi">-- %</div></div>
+      <div class="card"><div class="lbl">Độ ẩm đất</div><div class="val" id="soil">-- %</div></div>
+      <div class="card"><div class="lbl">Ánh sáng (ADC)</div><div class="val" id="light">--</div></div>
+    </div>
+
+    <div class="controls">
+      <button id="btn_auto" onclick="toggle('auto_mode')">Auto Mode: --</button>
+      <button id="btn_pump" onclick="toggle('pump')">Bơm nước: --</button>
+      <button id="btn_fan"  onclick="toggle('fan')">Quạt mát: --</button>
+      <button id="btn_led"  onclick="toggle('led')">Đèn cây: --</button>
+    </div>
+  </div>
+
+  <script>
+    let current = { auto_mode: true, pump: false, fan: false, led: false };
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/state');
+        const d = await res.json();
+        current = d;
+        document.getElementById('device').textContent = d.device;
+        document.getElementById('seen').textContent = d.last_seen || 'Chưa có dữ liệu';
+        document.getElementById('temp').textContent = Number(d.temperature).toFixed(1) + ' °C';
+        document.getElementById('humi').textContent = Number(d.humidity).toFixed(1) + ' %';
+        document.getElementById('soil').textContent = d.soil_moisture + ' %';
+        document.getElementById('light').textContent = d.light;
+
+        const cb = document.getElementById('coreiot_badge');
+        cb.textContent = 'CoreIOT: ' + (d.coreiot_connected ? 'ONLINE' : 'OFFLINE (Local Mode)');
+        cb.className = 'badge ' + (d.coreiot_connected ? 'ok' : 'warn');
+
+        document.getElementById('ai_badge').textContent = 'AI Status: ' + d.ai_status;
+
+        setBtn('btn_auto', 'Auto Mode', d.auto_mode);
+        setBtn('btn_pump', 'Bơm nước', d.pump);
+        setBtn('btn_fan', 'Quạt mát', d.fan);
+        setBtn('btn_led', 'Đèn cây', d.led);
+      } catch (e) {}
+    }
+
+    function setBtn(id, label, active) {
+      const el = document.getElementById(id);
+      el.textContent = label + ': ' + (active ? 'ON' : 'OFF');
+      el.className = active ? 'on' : '';
+    }
+
+    async function toggle(field) {
+      await fetch('/api/control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: !current[field] })
+      });
+      refresh();
+    }
+
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

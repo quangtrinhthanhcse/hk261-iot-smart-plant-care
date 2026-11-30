@@ -1,0 +1,16 @@
+# Copy this file to "config.yaml" and fill in your CoreIOT Gateway Access Token.
+# Do NOT commit "config.yaml" to Git.
+
+server:
+  host: "0.0.0.0"
+  port: 5000
+
+coreiot:
+  host: "app.coreiot.io"
+  port: 1883
+  gateway_token: "YOUR_COREIOT_GATEWAY_ACCESS_TOKEN"
+
+device_name: "Nursery_Zone_01"
+
+ai:
+  model_path: "../ai/models/nursery_rf.joblib"
