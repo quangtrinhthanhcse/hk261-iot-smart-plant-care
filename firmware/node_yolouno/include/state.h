@@ -15,6 +15,7 @@ struct NurseryState {
     bool auto_mode;
     char ai_status[24];
     bool gateway_connected;
+    uint32_t local_seq;    // Incremented on T07 local control to sync with PC Gateway
 };
 
 extern NurseryState g_state;

@@ -18,7 +18,7 @@
 NurseryState g_state = {
     0.0f, 0.0f, 0, 0,
     false, false, false, true,
-    "INIT", false
+    "INIT", false, 0
 };
 
 SemaphoreHandle_t g_state_mutex = nullptr;
@@ -67,6 +67,12 @@ void setup() {
 }
 
 void loop() {
-    // FreeRTOS tasks handle all runtime work
-    vTaskDelay(pdMS_TO_TICKS(1000));
+    // Periodically log the local WebServer URL so it remains visible after USB-CDC reconnects
+    if (WiFi.status() == WL_CONNECTED) {
+        Serial.printf("[WebUI] Local URL: http://%s\n", WiFi.localIP().toString().c_str());
+    } else {
+        Serial.printf("[WebUI] Local AP URL: http://%s (SSID: %s)\n",
+                      WiFi.softAPIP().toString().c_str(), AP_SSID);
+    }
+    vTaskDelay(pdMS_TO_TICKS(5000));
 }

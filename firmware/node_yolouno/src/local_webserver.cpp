@@ -77,7 +77,7 @@ static const char INDEX_HTML[] PROGMEM = R"rawliteral(
       refresh();
     }
     refresh();
-    setInterval(refresh, 2000);
+    setInterval(refresh, 1000);
   </script>
 </body>
 </html>
@@ -121,15 +121,27 @@ static void handleControl() {
     }
 
     if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
-        if (doc["auto_mode"].is<bool>()) g_state.auto_mode = doc["auto_mode"].as<bool>();
-        if (doc["pump"].is<bool>())      g_state.pump = doc["pump"].as<bool>();
-        if (doc["fan"].is<bool>())       g_state.fan = doc["fan"].as<bool>();
-        if (doc["led"].is<bool>())       g_state.led = doc["led"].as<bool>();
+        bool changed = false;
+        bool actuatorChanged = false;
 
-        if (server.hasArg("auto_mode")) g_state.auto_mode = (server.arg("auto_mode") == "1" || server.arg("auto_mode") == "true");
-        if (server.hasArg("pump"))      g_state.pump = (server.arg("pump") == "1" || server.arg("pump") == "true");
-        if (server.hasArg("fan"))       g_state.fan = (server.arg("fan") == "1" || server.arg("fan") == "true");
-        if (server.hasArg("led"))       g_state.led = (server.arg("led") == "1" || server.arg("led") == "true");
+        if (doc["auto_mode"].is<bool>()) { g_state.auto_mode = doc["auto_mode"].as<bool>(); changed = true; }
+        if (doc["pump"].is<bool>())      { g_state.pump = doc["pump"].as<bool>(); actuatorChanged = true; }
+        if (doc["fan"].is<bool>())       { g_state.fan = doc["fan"].as<bool>(); actuatorChanged = true; }
+        if (doc["led"].is<bool>())       { g_state.led = doc["led"].as<bool>(); actuatorChanged = true; }
+
+        if (server.hasArg("auto_mode")) { g_state.auto_mode = (server.arg("auto_mode") == "1" || server.arg("auto_mode") == "true"); changed = true; }
+        if (server.hasArg("pump"))      { g_state.pump = (server.arg("pump") == "1" || server.arg("pump") == "true"); actuatorChanged = true; }
+        if (server.hasArg("fan"))       { g_state.fan = (server.arg("fan") == "1" || server.arg("fan") == "true"); actuatorChanged = true; }
+        if (server.hasArg("led"))       { g_state.led = (server.arg("led") == "1" || server.arg("led") == "true"); actuatorChanged = true; }
+
+        if (actuatorChanged) {
+            // Manual control from T07 disables auto_mode so Gateway will not override it
+            g_state.auto_mode = false;
+            changed = true;
+        }
+        if (changed) {
+            g_state.local_seq++;
+        }
 
         xSemaphoreGive(g_state_mutex);
     }

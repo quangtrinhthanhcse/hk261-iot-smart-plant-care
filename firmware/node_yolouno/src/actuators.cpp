@@ -91,6 +91,10 @@ void task_actuators(void *pvParameters) {
     (void)pvParameters;
     actuators_init();
 
+    unsigned long lastLcdMs = 0;
+    bool firstRun = true;
+    NurseryState prev{};
+
     while (1) {
         NurseryState snap{};
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
@@ -102,9 +106,23 @@ void task_actuators(void *pvParameters) {
         digitalWrite(FAN_PIN, snap.fan ? HIGH : LOW);
         digitalWrite(ONBOARD_LED_PIN, snap.gateway_connected ? HIGH : LOW);
 
-        updateRgbOutputs(snap);
-        updateLcdDisplay(snap);
+        const bool rgbChanged = firstRun ||
+                                snap.led != prev.led ||
+                                snap.pump != prev.pump ||
+                                snap.gateway_connected != prev.gateway_connected ||
+                                strcmp(snap.ai_status, prev.ai_status) != 0;
+        if (rgbChanged) {
+            updateRgbOutputs(snap);
+        }
 
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        const unsigned long now = millis();
+        if (firstRun || (now - lastLcdMs) >= 1000UL) {
+            updateLcdDisplay(snap);
+            lastLcdMs = now;
+        }
+
+        prev = snap;
+        firstRun = false;
+        vTaskDelay(pdMS_TO_TICKS(200));
     }
 }

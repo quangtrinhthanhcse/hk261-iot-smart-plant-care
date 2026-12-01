@@ -15,9 +15,9 @@
 #define DEVICE_NAME "Nursery_Zone_01"
 
 // Telemetry push interval (ms)
-#define TELEMETRY_INTERVAL_MS 3000
+#define TELEMETRY_INTERVAL_MS 1000
 
-// Analog sensor calibration placeholders (measure raw ADC in Week 1 Day 2)
-#define SOIL_DRY_RAW 3200
-#define SOIL_WET_RAW 1200
+// Analog sensor calibration from physical YoloUNO measurements (Week 1 Day 2)
+#define SOIL_DRY_RAW 0
+#define SOIL_WET_RAW 2400
 #define LIGHT_MAX_RAW 4095
