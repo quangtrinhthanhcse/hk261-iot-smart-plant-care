@@ -140,9 +140,11 @@ def api_telemetry():
     humi = float(data.get("humidity", 0.0))
     soil = int(data.get("soil_moisture", 0))
     light = int(data.get("light", 0))
+    manual_override = bool(data.get("manual_override", False))
 
     ai_status, rec = ai_engine.predict(temp, humi, soil, light)
 
+    attrs_to_publish = None
     with state_lock:
         state["device"] = data.get("device", DEVICE_NAME)
         state["temperature"] = temp
@@ -151,6 +153,22 @@ def api_telemetry():
         state["light"] = light
         state["ai_status"] = ai_status
         state["last_seen"] = time.strftime("%H:%M:%S")
+
+        if manual_override:
+            if "auto_mode" in data:
+                state["auto_mode"] = bool(data["auto_mode"])
+            if "pump" in data:
+                state["pump"] = bool(data["pump"])
+            if "fan" in data:
+                state["fan"] = bool(data["fan"])
+            if "led" in data:
+                state["led"] = bool(data["led"])
+            attrs_to_publish = {
+                "pump_state": state["pump"],
+                "fan_state": state["fan"],
+                "led_state": state["led"],
+                "auto_mode": state["auto_mode"],
+            }
 
         if state["auto_mode"]:
             state["pump"] = rec["pump"]
@@ -176,6 +194,8 @@ def api_telemetry():
             "ai_status": ai_status,
         }
 
+    if attrs_to_publish is not None:
+        bridge.publish_attributes(attrs_to_publish)
     bridge.publish_telemetry(telemetry_payload)
     return jsonify(response_cmd)
 

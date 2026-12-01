@@ -18,7 +18,7 @@
 NurseryState g_state = {
     0.0f, 0.0f, 0, 0,
     false, false, false, true,
-    "INIT", false
+    "INIT", false, 0
 };
 
 SemaphoreHandle_t g_state_mutex = nullptr;
