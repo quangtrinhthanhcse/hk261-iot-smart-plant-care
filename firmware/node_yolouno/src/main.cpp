@@ -67,6 +67,12 @@ void setup() {
 }
 
 void loop() {
-    // FreeRTOS tasks handle all runtime work
-    vTaskDelay(pdMS_TO_TICKS(1000));
+    // Periodically log the local WebServer URL so it remains visible after USB-CDC reconnects
+    if (WiFi.status() == WL_CONNECTED) {
+        Serial.printf("[WebUI] Local URL: http://%s\n", WiFi.localIP().toString().c_str());
+    } else {
+        Serial.printf("[WebUI] Local AP URL: http://%s (SSID: %s)\n",
+                      WiFi.softAPIP().toString().c_str(), AP_SSID);
+    }
+    vTaskDelay(pdMS_TO_TICKS(5000));
 }

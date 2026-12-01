@@ -7,13 +7,14 @@
 #define NEO_PIN         45  // Onboard NeoPixel LED
 #define ONBOARD_LED_PIN 48  // Onboard status LED
 
-// Grove Analog & Digital placeholders — verify silkscreen labels on YoloUNO when wiring:
-// Analog ports on YoloUNO: A0-A1, A1-A2, A2-A3, A3-A6
-#define SOIL_PIN        1   // Analog Grove (e.g. A0)
-#define LIGHT_PIN       2   // Analog Grove (e.g. A1)
+// Verified YoloUNO (ESP32-S3) Grove wiring for Smart Plant Care:
+// I2C2 (DHT20) & I2C4 (LCD 16x2 0x21) share SDA=11, SCL=12
+// Analog Grove ports on YoloUNO:
+#define LIGHT_PIN       1   // A1-A0 -> A0 (GPIO1, ADC1_CH0)
+#define SOIL_PIN        3   // A3-A2 -> A2 (GPIO3, ADC1_CH2)
 
-// Digital ports on YoloUNO: D3-D4, D5-D6, D7-D8, D9-D10
-#define PUMP_USB_PIN    6   // Digital Grove -> Cong tac USB (Channel 1: Pump)
-#define FAN_PIN         7   // Digital Grove -> Mini Fan (or Cong tac USB Channel 2)
-#define EXT_RGB_PIN     8   // Digital Grove -> External 4-LED RGB bar
+// Digital Grove ports on YoloUNO:
+#define PUMP_USB_PIN    6   // D4-D3 -> D3 (GPIO6, Cong tac USB channel 1; channel 2 is D4/GPIO7)
+#define FAN_PIN         8   // D6-D5 -> D5 (GPIO8, Mini Fan)
+#define EXT_RGB_PIN     10  // D8-D7 -> D7 (GPIO10, External 4-LED RGB)
 #define EXT_RGB_COUNT   4
