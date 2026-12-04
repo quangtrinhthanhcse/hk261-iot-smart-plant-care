@@ -15,7 +15,7 @@ def main() -> None:
             "temperature": round(random.uniform(24.0, 36.0), 1),
             "humidity": round(random.uniform(50.0, 85.0), 1),
             "soil_moisture": random.randint(20, 80),
-            "light": random.randint(500, 3500),
+            "light": random.randint(200, 3500), # Change low value to 200 (from 500) so LOW_LIGHT status can be hit
             "pump": False,
             "fan": False,
             "led": False,
