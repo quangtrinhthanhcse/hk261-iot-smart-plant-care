@@ -28,7 +28,7 @@ def generate_initial_dataset(path: Path, n_samples: int = 400) -> None:
             label = "HEAT_STRESS"
         elif soil < 35:
             label = "NEED_WATER"
-        elif light < 1200:
+        elif light < 500:
             label = "LOW_LIGHT"
         else:
             label = "OPTIMAL"

@@ -32,7 +32,7 @@ class NurseryAIEngine:
             return "HEAT_STRESS"
         if soil_moisture < 35:
             return "NEED_WATER"
-        if light < 1200:
+        if light < 500:
             return "LOW_LIGHT"
         return "OPTIMAL"
 
@@ -41,7 +41,7 @@ class NurseryAIEngine:
         return {
             "pump": label == "NEED_WATER" or soil_moisture < 35,
             "fan": label == "HEAT_STRESS" or temperature >= 33.0,
-            "led": label == "LOW_LIGHT" or light < 1200,
+            "led": label == "LOW_LIGHT" or light < 500,
         }
 
     def predict(self, temperature: float, humidity: float, soil_moisture: int, light: int) -> tuple[str, dict[str, bool]]:
