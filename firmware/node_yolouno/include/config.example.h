@@ -21,3 +21,8 @@
 #define SOIL_DRY_RAW 0
 #define SOIL_WET_RAW 2400
 #define LIGHT_MAX_RAW 4095
+
+// Anti-overflow pump protection (~45.5 ml/s measured flow rate)
+#define PUMP_AUTO_MAX_ON_MS 2500
+#define PUMP_AUTO_COOLDOWN_MS 8000
+#define PUMP_MANUAL_MAX_ON_MS 5000
