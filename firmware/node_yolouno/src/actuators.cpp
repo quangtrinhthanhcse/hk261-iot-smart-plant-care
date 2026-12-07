@@ -5,6 +5,22 @@
 #include <LiquidCrystal_I2C.h>
 #include <Adafruit_NeoPixel.h>
 
+#if __has_include("config.h")
+#include "config.h"
+#else
+#include "config.example.h"
+#endif
+
+#ifndef PUMP_AUTO_MAX_ON_MS
+#define PUMP_AUTO_MAX_ON_MS 2500
+#endif
+#ifndef PUMP_AUTO_COOLDOWN_MS
+#define PUMP_AUTO_COOLDOWN_MS 8000
+#endif
+#ifndef PUMP_MANUAL_MAX_ON_MS
+#define PUMP_MANUAL_MAX_ON_MS 5000
+#endif
+
 static LiquidCrystal_I2C lcd(LCD_I2C_ADDR, 16, 2);
 static Adafruit_NeoPixel onboardNeo(1, NEO_PIN, NEO_GRB + NEO_KHZ800);
 static Adafruit_NeoPixel extRgb(EXT_RGB_COUNT, EXT_RGB_PIN, NEO_GRB + NEO_KHZ800);
@@ -92,6 +108,11 @@ void task_actuators(void *pvParameters) {
     actuators_init();
 
     unsigned long lastLcdMs = 0;
+    unsigned long pumpOnStartMs = 0;
+    unsigned long pumpCooldownStartMs = 0;
+    bool pumpInCooldown = false;
+    bool prevAutoMode = false;
+    bool prevPhysicalPump = false;
     bool firstRun = true;
     NurseryState prev{};
 
@@ -102,26 +123,84 @@ void task_actuators(void *pvParameters) {
             xSemaphoreGive(g_state_mutex);
         }
 
-        digitalWrite(PUMP_USB_PIN, snap.pump ? HIGH : LOW);
+        const unsigned long now = millis();
+        bool physicalPump = false;
+
+        if (!firstRun && snap.auto_mode != prevAutoMode) {
+            pumpOnStartMs = 0;
+            pumpInCooldown = false;
+        }
+        prevAutoMode = snap.auto_mode;
+
+        if (!snap.pump) {
+            pumpOnStartMs = 0;
+            pumpInCooldown = false;
+        } else if (snap.auto_mode) {
+            // Auto pulse irrigation: run max 2.5s then wait 8s so water can soak in
+            if (pumpInCooldown) {
+                if ((now - pumpCooldownStartMs) >= PUMP_AUTO_COOLDOWN_MS) {
+                    pumpInCooldown = false;
+                    pumpOnStartMs = now;
+                    physicalPump = true;
+                    Serial.println("[Safety] Auto pump pulse resumed");
+                }
+            } else {
+                if (pumpOnStartMs == 0) {
+                    pumpOnStartMs = now;
+                }
+                if ((now - pumpOnStartMs) >= PUMP_AUTO_MAX_ON_MS) {
+                    pumpInCooldown = true;
+                    pumpCooldownStartMs = now;
+                    Serial.printf("[Safety] Auto pump cooldown %ds\n", PUMP_AUTO_COOLDOWN_MS / 1000);
+                } else {
+                    physicalPump = true;
+                }
+            }
+        } else {
+            // Manual safety cutoff: stop pump after 5s and sync OFF back to Web/Gateway
+            pumpInCooldown = false;
+            if (pumpOnStartMs == 0) {
+                pumpOnStartMs = now;
+            }
+            if ((now - pumpOnStartMs) >= PUMP_MANUAL_MAX_ON_MS) {
+                pumpOnStartMs = 0;
+                if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(200)) == pdTRUE) {
+                    if (g_state.pump && !g_state.auto_mode) {
+                        g_state.pump = false;
+                        g_state.local_seq++;
+                    }
+                    xSemaphoreGive(g_state_mutex);
+                }
+                snap.pump = false;
+                Serial.printf("[Safety] Manual pump auto-cutoff (%ds limit)\n", PUMP_MANUAL_MAX_ON_MS / 1000);
+            } else {
+                physicalPump = true;
+            }
+        }
+
+        digitalWrite(PUMP_USB_PIN, physicalPump ? HIGH : LOW);
         digitalWrite(FAN_PIN, snap.fan ? HIGH : LOW);
         digitalWrite(ONBOARD_LED_PIN, snap.gateway_connected ? HIGH : LOW);
 
+        NurseryState displaySnap = snap;
+        displaySnap.pump = physicalPump;
+
         const bool rgbChanged = firstRun ||
-                                snap.led != prev.led ||
-                                snap.pump != prev.pump ||
-                                snap.gateway_connected != prev.gateway_connected ||
-                                strcmp(snap.ai_status, prev.ai_status) != 0;
+                                displaySnap.led != prev.led ||
+                                physicalPump != prevPhysicalPump ||
+                                displaySnap.gateway_connected != prev.gateway_connected ||
+                                strcmp(displaySnap.ai_status, prev.ai_status) != 0;
         if (rgbChanged) {
-            updateRgbOutputs(snap);
+            updateRgbOutputs(displaySnap);
         }
 
-        const unsigned long now = millis();
         if (firstRun || (now - lastLcdMs) >= 1000UL) {
-            updateLcdDisplay(snap);
+            updateLcdDisplay(displaySnap);
             lastLcdMs = now;
         }
 
-        prev = snap;
+        prev = displaySnap;
+        prevPhysicalPump = physicalPump;
         firstRun = false;
         vTaskDelay(pdMS_TO_TICKS(200));
     }
