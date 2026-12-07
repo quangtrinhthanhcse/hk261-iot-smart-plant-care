@@ -16,3 +16,7 @@ gateway/config.yaml
 # Trained model binaries & large artifacts
 ai/models/*.joblib
 ai/models/*.pkl
+
+# Normally, dataset isn't suppose to be pushed to GitHub
+# Tell QUAN if it should be for this context, and change/remove the line below yourself
+ai/dataset/*.csv

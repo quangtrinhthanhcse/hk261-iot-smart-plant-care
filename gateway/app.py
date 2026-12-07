@@ -64,6 +64,22 @@ def handle_coreiot_rpc(method: str, params) -> object:
                 "led": state["led"],
                 "auto_mode": state["auto_mode"],
             }
+
+        # Per-switch getters for CoreIoT switch widgets. A switch's "get value" RPC
+        # needs a single true/false; getState returns a dict, so the widget couldn't
+        # use it and always reset to 0 on dashboard reload.
+        
+        # Known limit: the switch widgets query the gateway only when the dashboard loads, 
+        # so they show the right state after a reload but don't update live
+        elif method == "getPump":
+            res = state["pump"]
+        elif method == "getFan":
+            res = state["fan"]
+        elif method == "getLed":
+            res = state["led"]
+        elif method == "getAutoMode":
+            res = state["auto_mode"]
+
         else:
             res = {"error": f"Unknown method {method}"}
         attrs = {
@@ -170,10 +186,21 @@ def api_telemetry():
                 "auto_mode": state["auto_mode"],
             }
 
+        # Snapshot actuator state before the AI recommendation is applied. If auto mode
+        # changed anything, publish the attributes (pump_state, fan_state, ...) so CoreIoT
+        # stays in sync. Before, attributes were published only on manual actions or RPC.
+        prev = (state["pump"], state["fan"], state["led"], state["auto_mode"])
         if state["auto_mode"]:
             state["pump"] = rec["pump"]
             state["fan"] = rec["fan"]
             state["led"] = rec["led"]
+        if (state["pump"], state["fan"], state["led"], state["auto_mode"]) != prev:
+            attrs_to_publish = {
+                "pump_state": state["pump"],
+                "fan_state": state["fan"],
+                "led_state": state["led"],
+                "auto_mode": state["auto_mode"],
+            }
 
         response_cmd = {
             "auto_mode": state["auto_mode"],
